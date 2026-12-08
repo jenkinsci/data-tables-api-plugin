@@ -171,6 +171,47 @@ to be transferred.
 - There is an option available to provide an additional details row that can be expanded with a + symbol,
 see https://github.com/jenkinsci/warnings-ng-plugin/blob/master/doc/images/details.png[warnings plugin table] for details.
 
+==== Selecting the visible columns
+
+If a table has many columns, then the user can select the columns that should be shown. The initial visibility of a
+column is defined in the column model, the button to toggle the visibility of the columns is enabled in the table
+configuration:
+
+[source,java]
+----
+public class MetricsTableModel extends TableModel {
+    @Override
+    public List<TableColumn> getColumns() {
+        return List.of(
+                new ColumnBuilder().withHeaderLabel("File")
+                        .withDataPropertyKey("fileName")
+                        .withClassName("always-visible") // <1>
+                        .build(),
+                new ColumnBuilder().withHeaderLabel("Complexity")
+                        .withDataPropertyKey("complexity")
+                        .withName("complexity") // <2>
+                        .withVisible(false) // <3>
+                        .build());
+    }
+
+    @Override
+    public TableConfiguration getTableConfiguration() {
+        return new TableConfiguration()
+                .columnVisibility(":not(.always-visible)") // <4>
+                .stateSave("metrics-files"); // <5>
+    }
+}
+----
+<1> CSS classes of the cells, they can be used to select columns
+<2> the name of the column is used to restore the state, even if the columns of the table change
+<3> the column is initially hidden, but the user can show it
+<4> the button lists all columns that do not have the class `always-visible`
+<5> the state of the table (including the visible columns) is shared by all pages that use the same key
+
+By default, the state of a table is stored using the ID of the table and the URL of the page. If the same table is
+shown on several pages (e.g., for each build of a job), then use a custom key so that the selected columns are
+remembered for all these pages.
+
 You can find several examples of Jenkins views that use jQuery in the
 https://github.com/jenkinsci/warnings-ng-plugin[Warnings Next Generation plugin]
 and in the https://github.com/jenkinsci/forensics-api-plugin[Forensics plugin].

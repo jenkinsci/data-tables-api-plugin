@@ -19,6 +19,9 @@ class TableColumnTest {
     private static final String TYPE = "type";
     private static final String RENDER = "render";
     private static final String KEY = "one";
+    private static final String VISIBLE = "visible";
+    private static final String NAME = "name";
+    private static final String CLASS_NAME = "className";
 
     @Test
     void shouldEnsureValidBuilderState() {
@@ -89,6 +92,65 @@ class TableColumnTest {
 
         assertThat(column).hasHeaderLabel(LABEL);
         assertThatJson(column.getDefinition()).node(DATA).isEqualTo(KEY);
+    }
+
+    @Test
+    void shouldCreateVisibleColumnWithoutNameAndClassesByDefault() {
+        TableColumn column = new ColumnBuilder()
+                .withHeaderLabel(LABEL)
+                .withDataPropertyKey(KEY)
+                .build();
+
+        assertThatJson(column.getDefinition()).node(VISIBLE).isAbsent();
+        assertThatJson(column.getDefinition()).node(NAME).isAbsent();
+        assertThatJson(column.getDefinition()).node(CLASS_NAME).isAbsent();
+    }
+
+    @Test
+    void shouldCreateHiddenColumnWithNameAndClasses() {
+        TableColumn column = new ColumnBuilder()
+                .withHeaderLabel(LABEL)
+                .withDataPropertyKey(KEY)
+                .withVisible(false)
+                .withName("name")
+                .withClassName("first", "second")
+                .build();
+
+        assertThat(column).hasHeaderLabel(LABEL).hasHeaderClass(StringUtils.EMPTY);
+        assertThatJson(column.getDefinition()).node(VISIBLE).isEqualTo(false);
+        assertThatJson(column.getDefinition()).node(NAME).isEqualTo("name");
+        assertThatJson(column.getDefinition()).node(CLASS_NAME).isEqualTo("first second");
+        assertThatJson(column.getDefinition()).node(DATA).isEqualTo(KEY);
+    }
+
+    @Test
+    void shouldCreateExplicitlyVisibleColumn() {
+        TableColumn column = new ColumnBuilder()
+                .withHeaderLabel(LABEL)
+                .withDataPropertyKey(KEY)
+                .withVisible(false)
+                .withVisible(true)
+                .build();
+
+        assertThatJson(column.getDefinition()).node(VISIBLE).isAbsent();
+    }
+
+    @Test
+    void shouldKeepAlignmentOfNumbersWithCustomClasses() {
+        ColumnBuilder builder = new ColumnBuilder()
+                .withHeaderLabel(LABEL)
+                .withDataPropertyKey(KEY)
+                .withClassName("metric");
+
+        assertThatJson(builder.withType(ColumnType.NUMBER).build().getDefinition())
+                .node(CLASS_NAME)
+                .isEqualTo("metric text-end");
+        assertThatJson(builder.withHeaderClass(ColumnCss.PERCENTAGE).build().getDefinition())
+                .node(CLASS_NAME)
+                .isEqualTo("metric text-end");
+        assertThatJson(builder.withHeaderClass(ColumnCss.NO_SORT).build().getDefinition())
+                .node(CLASS_NAME)
+                .isEqualTo("metric");
     }
 
     @Test

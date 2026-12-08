@@ -160,6 +160,43 @@ class TableConfigurationTest {
     }
 
     @Test
+    void shouldCreateColumnVisibilityButtonForAllColumns() {
+        TableConfiguration configuration = new TableConfiguration().columnVisibility();
+
+        assertThat(configuration).isUseButtons();
+        assertThatJson(configuration.getConfiguration()).isEqualTo("{\"buttons\":[{\"extend\":\"colvis\"}]}");
+    }
+
+    @Test
+    void shouldCreateColumnVisibilityButtonForSelectedColumns() {
+        TableConfiguration configuration = new TableConfiguration().columnVisibility(":not(.always-visible)");
+
+        assertThat(configuration).isUseButtons();
+        assertThatJson(configuration.getConfiguration())
+                .isEqualTo("{\"buttons\":[{\"extend\":\"colvis\",\"columns\":\":not(.always-visible)\"}]}");
+    }
+
+    @Test
+    void shouldCombineColumnVisibilityWithOtherButtons() {
+        TableConfiguration configuration =
+                new TableConfiguration().buttons("copy").columnVisibility().buttons("csv");
+
+        assertThat(configuration).isUseButtons();
+        assertThatJson(configuration.getConfiguration())
+                .isEqualTo("{\"buttons\":[\"copy\",{\"extend\":\"colvis\"},\"csv\"]}");
+    }
+
+    @Test
+    void shouldCreateSaveStateConfigurationWithKey() {
+        TableConfiguration configuration = new TableConfiguration().stateSave("metrics-files");
+
+        assertThat(configuration).isUseStateSave();
+        assertThat(configuration).isNotUseButtons();
+        assertThatJson(configuration.getConfiguration())
+                .isEqualTo("{\"stateSave\":true,\"stateSaveKey\":\"metrics-files\"}");
+    }
+
+    @Test
     void shouldCreateSaveStateConfiguration() {
         TableConfiguration configuration = new TableConfiguration().stateSave();
 

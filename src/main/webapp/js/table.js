@@ -62,6 +62,34 @@ jQuery3(document).ready(function () {
         }
 
         /**
+         * Stores the state of a table in the local storage using the specified key. So the state is shared by all
+         * tables that use the same key, independent of the URL of the page. The state does not expire.
+         *
+         * @param {Object} configuration the configuration of the table
+         * @param {String} key the key of the state
+         */
+        function configureStateSaveKey(configuration, key) {
+            const storageKey = 'DataTables_' + key;
+            configuration.stateDuration = 0;
+            configuration.stateSaveCallback = function (_settings, data) {
+                try {
+                    localStorage.setItem(storageKey, JSON.stringify(data));
+                }
+                catch (ignore) {
+                    // the local storage is not available, the state is not saved
+                }
+            };
+            configuration.stateLoadCallback = function (_settings) {
+                try {
+                    return JSON.parse(localStorage.getItem(storageKey));
+                }
+                catch (ignore) {
+                    return null; // no valid state available
+                }
+            };
+        }
+
+        /**
          * Returns the select box of the page length menu of the specified table.
          *
          * @param {Object} dataTable the DataTables API instance
@@ -213,9 +241,14 @@ jQuery3(document).ready(function () {
             const tableConfiguration = JSON.parse(table.attr('data-table-configuration'));
             const useOptimalPageLength = tableConfiguration.optimalPageLength === true;
             delete tableConfiguration.optimalPageLength;
+            const stateSaveKey = tableConfiguration.stateSaveKey;
+            delete tableConfiguration.stateSaveKey;
 
             // overwrite/merge the default configuration with values from the provided table configuration
             const mergedConfiguration = Object.assign(defaultConfiguration, tableConfiguration);
+            if (stateSaveKey) {
+                configureStateSaveKey(mergedConfiguration, stateSaveKey);
+            }
             const optimal = {selected: true, length: 10};
             if (useOptimalPageLength) {
                 optimal.length = computeOptimalPageLength(table, table.parent()[0], ESTIMATED_ROW_HEIGHT);
