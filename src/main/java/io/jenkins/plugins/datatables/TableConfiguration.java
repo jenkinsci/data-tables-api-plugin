@@ -1,6 +1,10 @@
 package io.jenkins.plugins.datatables;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.annotation.JsonSerialize;
@@ -11,7 +15,11 @@ import tools.jackson.databind.annotation.JsonSerialize;
  * @author Andreas Pabst
  */
 public class TableConfiguration {
+    private static final String BUTTONS_OPTION = "buttons";
+    private static final String STATE_SAVE_OPTION = "stateSave";
+
     private final Map<String, Object> configuration = new HashMap<>();
+    private final List<Object> buttonDefinitions = new ArrayList<>();
 
     private boolean useResponsive = false;
     private boolean useColReorder = false;
@@ -72,7 +80,7 @@ public class TableConfiguration {
      * @see <a href="https://datatables.net/extensions/buttons/">https://datatables.net/extensions/buttons/</a>
      */
     public TableConfiguration buttons() {
-        configuration.put("buttons", true);
+        configuration.put(BUTTONS_OPTION, true);
         useButtons = true;
         return this;
     }
@@ -88,7 +96,48 @@ public class TableConfiguration {
      *         href="https://datatables.net/extensions/buttons/built-in">https://datatables.net/extensions/buttons/built-in</a>
      */
     public TableConfiguration buttons(final String... types) {
-        configuration.put("buttons", types);
+        return addButtons(Arrays.asList(types));
+    }
+
+    /**
+     * Enables a button that shows a list of all columns. The user can toggle the visibility of each column with this
+     * list. The initial visibility of a column is defined by {@link TableColumn.ColumnBuilder#withVisible(boolean)}.
+     * Use {@link #stateSave(String)} to remember the selected columns.
+     *
+     * @return this {@link TableConfiguration} for chaining methods
+     * @see <a href="https://datatables.net/reference/button/colvis">DataTables colvis button</a>
+     */
+    public TableConfiguration columnVisibility() {
+        return addColumnVisibility(Map.of());
+    }
+
+    /**
+     * Enables a button that shows a list of the selected columns. The user can toggle the visibility of each of these
+     * columns with this list. All other columns are not part of the list, e.g., a column that always should be shown.
+     * Use {@link TableColumn.ColumnBuilder#withClassName(String...)} to add CSS classes to the columns that can be
+     * used in the selector.
+     *
+     * @param columnSelector
+     *         the selector of the columns that can be toggled, e.g. {@code ":not(.always-visible)"}
+     *
+     * @return this {@link TableConfiguration} for chaining methods
+     * @see <a href="https://datatables.net/reference/button/colvis">DataTables colvis button</a>
+     * @see <a href="https://datatables.net/reference/type/column-selector">DataTables column selector</a>
+     */
+    public TableConfiguration columnVisibility(final String columnSelector) {
+        return addColumnVisibility(Map.of("columns", columnSelector));
+    }
+
+    private TableConfiguration addColumnVisibility(final Map<String, String> options) {
+        Map<String, String> button = new LinkedHashMap<>();
+        button.put("extend", "colvis");
+        button.putAll(options);
+        return addButtons(List.of(button));
+    }
+
+    private TableConfiguration addButtons(final List<?> buttons) {
+        buttonDefinitions.addAll(buttons);
+        configuration.put(BUTTONS_OPTION, buttonDefinitions);
         useButtons = true;
         return this;
     }
@@ -135,9 +184,28 @@ public class TableConfiguration {
      *         href="https://datatables.net/reference/option/stateSave">https://datatables.net/reference/option/stateSave</a>
      */
     public TableConfiguration stateSave() {
-        configuration.put("stateSave", true);
+        configuration.put(STATE_SAVE_OPTION, true);
         useStateSave = true;
         return this;
+    }
+
+    /**
+     * Enable saving of the table state using the specified key. By default, DataTables stores the state using the
+     * ID of the table and the URL of the page. So the state is not shared between pages that show the same table
+     * with a different URL (e.g., the same table of different builds). With a custom key, the state is shared by all
+     * tables that use the same key, and it does not expire. If the columns of the tables differ, then use
+     * {@link TableColumn.ColumnBuilder#withName(String)} so that the state of the columns can be restored.
+     *
+     * @param key
+     *         the key to store the state of the table in the local storage of the browser
+     *
+     * @return this {@link TableConfiguration} for chaining methods
+     * @see <a
+     *         href="https://datatables.net/reference/option/stateSave">https://datatables.net/reference/option/stateSave</a>
+     */
+    public TableConfiguration stateSave(final String key) {
+        configuration.put("stateSaveKey", key);
+        return stateSave();
     }
 
     /**

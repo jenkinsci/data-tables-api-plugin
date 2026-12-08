@@ -5,6 +5,9 @@ import static j2html.TagCreator.join;
 
 import edu.umd.cs.findbugs.annotations.CheckForNull;
 import io.jenkins.plugins.util.JenkinsFacade;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.jenkins.ui.symbol.SymbolRequest.Builder;
 import tools.jackson.databind.ObjectMapper;
@@ -191,6 +194,9 @@ public class TableColumn {
         private int responsivePriority = DEFAULT_PRIORITY; // default priority of datatables
         private ColumnCss headerCssClass = ColumnCss.NONE; // No specific class
         private boolean isDetailedCellEnabled = false; // disabled by default
+        private boolean isVisible = true; // visible by default
+        private String name = StringUtils.EMPTY; // no name by default
+        private final List<String> classNames = new ArrayList<>();
 
         /**
          * Sets the data type of the column.
@@ -307,6 +313,60 @@ public class TableColumn {
         }
 
         /**
+         * Sets the initial visibility of this column. A hidden column can be shown by the user if the table provides a
+         * button to toggle the visibility of the columns (see {@link TableConfiguration#columnVisibility()}). In
+         * contrast to {@link ColumnCss#HIDDEN}, a hidden column remains sortable.
+         *
+         * @param visible
+         *         determines whether the column is initially visible
+         *
+         * @return this column
+         * @see <a href="https://datatables.net/reference/option/columns.visible">DataTables columns.visible API
+         *         Reference</a>
+         */
+        public ColumnBuilder withVisible(final boolean visible) {
+            this.isVisible = visible;
+
+            return this;
+        }
+
+        /**
+         * Sets the name of this column. If the state of the table is saved (see
+         * {@link TableConfiguration#stateSave()}), then the name is used to restore the state of the column (e.g., the
+         * visibility) even if the columns of the table have been changed, reordered, added, or removed.
+         *
+         * @param columnName
+         *         the unique name of this column
+         *
+         * @return this column
+         * @see <a href="https://datatables.net/reference/option/columns.name">DataTables columns.name API
+         *         Reference</a>
+         */
+        public ColumnBuilder withName(final String columnName) {
+            this.name = columnName;
+
+            return this;
+        }
+
+        /**
+         * Adds the specified CSS classes to all cells of this column (header and body). These classes can be used to
+         * select columns, e.g., to define the columns that can be toggled by the column visibility button (see
+         * {@link TableConfiguration#columnVisibility(String)}).
+         *
+         * @param cssClasses
+         *         the CSS classes to add
+         *
+         * @return this column
+         * @see <a href="https://datatables.net/reference/option/columns.className">DataTables columns.className API
+         *         Reference</a>
+         */
+        public ColumnBuilder withClassName(final String... cssClasses) {
+            classNames.addAll(Arrays.asList(cssClasses));
+
+            return this;
+        }
+
+        /**
          * Creates a new {@link TableColumn} based on the specified builder configuration.
          *
          * @return the created {@link TableColumn}
@@ -337,7 +397,31 @@ public class TableColumn {
                 detailedRenderer.put("sort", "sort");
                 columnDefinition.set("render", detailedRenderer);
             }
+            if (!isVisible) { // optional property
+                columnDefinition.put("visible", false);
+            }
+            if (StringUtils.isNotBlank(name)) { // optional property
+                columnDefinition.put("name", name);
+            }
+            if (!classNames.isEmpty()) { // optional property
+                columnDefinition.put("className", createClassName());
+            }
             return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(columnDefinition);
+        }
+
+        /**
+         * Creates the CSS classes of the cells. The class name of the column definition overrides the class name that
+         * is set in table.js for the header classes {@link ColumnCss#NUMBER} and {@link ColumnCss#PERCENTAGE}. So the
+         * alignment of these columns needs to be part of the class name as well.
+         *
+         * @return the CSS classes, separated by a space
+         */
+        private String createClassName() {
+            List<String> cssClasses = new ArrayList<>(classNames);
+            if (headerCssClass == ColumnCss.NUMBER || headerCssClass == ColumnCss.PERCENTAGE) {
+                cssClasses.add(ColumnCss.NUMBER.toString());
+            }
+            return String.join(" ", cssClasses);
         }
     }
 
