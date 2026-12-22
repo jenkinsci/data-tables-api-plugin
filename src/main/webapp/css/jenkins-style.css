@@ -103,7 +103,9 @@ div.details-control {
 /* ------------------------------------------------------------------------------------------------------------------- */
 
 table.dataTable.table-striped > tbody > tr.odd > * {
-    box-shadow: inset 0 0 0 9999px var(--table-background);
+    /* --table-background has been removed in Jenkins 2.593 */
+    box-shadow: inset 0 0 0 9999px var(--table-background,
+        color-mix(in oklch, var(--text-color-secondary) 5%, var(--elevation-2-background, var(--background))));
     color: var(--text-color)
 }
 
